@@ -26,7 +26,8 @@ class OrderResource extends JsonResource
             'shipping_status' => $this->shipping_status,
             'items' => $this->items->map(function ($item) {
                 return [
-                    // 'id' => $item->id,
+                    'product_id' => $item->productVariant->product_id,
+                    'already_reviewed' => $item->productVariant->product->already_reviewed,
                     'name' => $item->productVariant->product->name,
                     'variant' => $item->productVariant->name,
                     'quantity' => $item->quantity,

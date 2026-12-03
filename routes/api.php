@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\RegisterController;
 use App\Http\Controllers\Api\ResendOtpController;
+use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\VerifyOtpController;
 use App\Http\Controllers\Api\WishlistController;
@@ -32,6 +33,9 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 Route::apiResource('products', ProductController::class)->only(['index', 'show']);
+Route::apiResource('products.reviews', ReviewController::class)->only(['index', 'store'])
+    ->middlewareFor('store', ['auth:sanctum', 'throttle:10,1']);
+Route::get('products/{product}/reviews/eligibility', [ReviewController::class, 'eligibility'])->middleware('auth:sanctum');
 
 Route::apiResource('categories', CategoryController::class);
 Route::apiResource('logistics', LogisticController::class);

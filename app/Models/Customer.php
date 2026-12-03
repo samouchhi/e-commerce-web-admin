@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\OrderShippingStatus;
+use App\Enums\PaymentStatus;
 use App\Notifications\CustomerResetPasswordNotification;
 use Asignua\FilamentActivityLogPlus\Concerns\LogsActivityPlus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -45,5 +47,13 @@ class Customer extends Authenticatable
     public function orders()
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function hasPaidAndShippedOrderFor(Product $product): bool
+    {
+        return $this->orders()->where('payment_status', PaymentStatus::Paid)
+            ->where('shipping_status', OrderShippingStatus::Shipped)
+            ->whereHas('items.productVariant', fn ($query) => $query->whereBelongsTo($product))
+            ->exists();
     }
 }

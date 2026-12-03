@@ -24,10 +24,13 @@ class OrderController extends Controller
     public function index()
     {
         $auth = auth()->user();
+        abort_unless($auth instanceof Customer, 403);
         $orders = Order::query()
             ->where('customer_id', $auth->id)
             ->where('payment_status', PaymentStatus::Paid)
-            ->with(['items', 'address', 'payment'])
+            ->with(['customer', 'logistic', 'items.productVariant.product' => fn ($query) => $query->withExists([
+                'reviews as already_reviewed' => fn ($reviews) => $reviews->whereBelongsTo($auth),
+            ])])
             ->orderBy('created_at', 'desc')
             ->get();
 
