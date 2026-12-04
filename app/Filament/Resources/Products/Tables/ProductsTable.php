@@ -33,7 +33,7 @@ class ProductsTable
                 ImageColumn::make('images.image_path')
                     ->label(__('Image'))
                     ->disk('public')
-                    ->getStateUsing(fn (Product $record) => $record->images->first()?->image_path),
+                    ->getStateUsing(fn (Product $record) => $record->variants->firstWhere('image_path')?->image_path ?? $record->images->first()?->image_path),
                 TextColumn::make('name')
                     ->label(__('Name'))
                     ->sortable()

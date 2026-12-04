@@ -47,6 +47,8 @@ class ProductResource extends JsonResource
                     ->map(fn ($variant): array => [
                         'id' => $variant->id,
                         'name' => $variant->name,
+                        'image_path' => $variant->image_path,
+                        'image_url' => $variant->image_path ? Storage::disk('public')->url($variant->image_path) : null,
                         'price' => $variant->price,
                         'discounted_price' => number_format($this->discountedPriceFor($variant->price), 2, '.', ''),
                         // 'cost' => $variant->cost,
@@ -76,14 +78,24 @@ class ProductResource extends JsonResource
                     ->all()
             ),
 
-            'images' => $this->whenLoaded('images', fn (): array => $this->images->map(fn ($image): array => [
-                'id' => $image->id,
-                'image_path' => $image->image_path,
-                'image_url' => Storage::disk('public')->url($image->image_path),
-                'sort_order' => $image->sort_order,
-            ])->toArray()),
+            'images' => $this->whenLoaded('images', fn (): array => $this->galleryImages()),
 
         ];
+    }
+
+    private function galleryImages(): array
+    {
+        $images = $this->images;
+        if ($images->isEmpty() && $this->resource->relationLoaded('variants')) {
+            $images = $this->variants->whereNotNull('image_path')->unique('image_path')->values();
+        }
+
+        return $images->map(fn ($image): array => [
+            'id' => $image->id,
+            'image_path' => $image->image_path,
+            'image_url' => Storage::disk('public')->url($image->image_path),
+            'sort_order' => $image->sort_order ?? 0,
+        ])->all();
     }
 
     private function discountedPriceFor(float|string $price): float

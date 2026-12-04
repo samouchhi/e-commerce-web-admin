@@ -120,6 +120,15 @@ class ProductForm
                                                 ->live(onBlur: true)
                                                 ->required()
                                                 ->columnSpan(['md' => 2]),
+                                            FileUpload::make('image_path')
+                                                ->label(__('Image'))
+                                                ->image()
+                                                ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+                                                ->maxSize(5120)
+                                                ->disk('public')
+                                                ->directory('product-variants')
+                                                ->preventFilePathTampering()
+                                                ->required(),
                                             TextInput::make('stock_qty')
                                                 ->label(__('Stock quantity'))
                                                 ->prefixIcon('heroicon-o-cube')
@@ -141,37 +150,6 @@ class ProductForm
                                         ->columnSpanFull(),
                                 ])
                                 ->columnSpanFull(),
-                        ]),
-                    Step::make(__('Product Images'))
-                        ->schema([
-                            Section::make(__('Images'))
-                                ->icon('heroicon-o-photo')
-                                ->schema([
-                                    Repeater::make('product_images_id')
-                                        ->hiddenLabel()
-                                        ->relationship('images')
-                                        ->itemLabel(fn (array $state): string => filled($state['image_path'] ?? null) ? 'Image' : __('New image'))
-                                        ->collapsible()
-                                        ->addActionLabel(__('Add'))
-                                        ->schema([
-                                            FileUpload::make('image_path')
-                                                ->label(__('Image'))
-                                                ->image()
-                                                ->disk('public')
-                                                ->directory('product-images')
-                                                ->required(),
-                                            TextInput::make('sort_order')
-                                                ->label(__('Sort order'))
-                                                ->numeric()
-                                                ->default(0)
-                                                ->minValue(0),
-                                        ])
-                                        ->required()
-                                        ->columns(['default' => 1, 'md' => 2])
-                                        ->columnSpanFull(),
-                                ])
-                                ->columnSpanFull(),
-
                         ]),
                 ])
                     ->submitAction(method_exists($schema->getLivewire(), 'getWizardSubmitAction')

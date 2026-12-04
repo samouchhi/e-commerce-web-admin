@@ -37,6 +37,7 @@ class ProductInfolist
                         RepeatableEntry::make('variants')
                             ->hiddenLabel()
                             ->table([
+                                TableColumn::make(__('Image')),
                                 TableColumn::make('Name'),
                                 TableColumn::make('Stock'),
                                 TableColumn::make('Selling price'),
@@ -44,6 +45,7 @@ class ProductInfolist
                                 TableColumn::make('Active'),
                             ])
                             ->schema([
+                                ImageEntry::make('image_path')->disk('public')->imageSize(64),
                                 TextEntry::make('name')->label(__('Name')),
                                 TextEntry::make('stock_qty')->numeric(),
                                 TextEntry::make('price')->label(__('Price'))->money('USD'),

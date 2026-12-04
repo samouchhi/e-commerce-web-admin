@@ -14,6 +14,7 @@ class ProductVariant extends Model
 
     protected $fillable = [
         'name',
+        'image_path',
         'product_id',
         'price',
         'cost',
