@@ -38,6 +38,9 @@ class ProductsTable
                     ->label(__('Name'))
                     ->sortable()
                     ->searchable(),
+                TextColumn::make('kh_name')
+                    ->label(__('Khmer name'))
+                    ->searchable(),
                 TextColumn::make('category.en_name')
                     ->label(__('Category'))
                     ->sortable()

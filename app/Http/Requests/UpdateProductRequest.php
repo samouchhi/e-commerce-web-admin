@@ -24,6 +24,7 @@ class UpdateProductRequest extends FormRequest
     {
         return [
             'name' => ['nullable', 'string', 'max:255'],
+            'kh_name' => ['nullable', 'string', 'max:255'],
             'product_code' => ['nullable', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'category_id' => ['nullable', 'integer', 'exists:categories,id'],

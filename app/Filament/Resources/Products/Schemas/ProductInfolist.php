@@ -20,6 +20,7 @@ class ProductInfolist
                 Section::make(__('Product details'))
                     ->schema([
                         TextEntry::make('name')->label(__('Product name')),
+                        TextEntry::make('kh_name')->label(__('Khmer name')),
                         TextEntry::make('product_code')->label(__('Product code')),
                         TextEntry::make('category.en_name')->label(__('Name'))->placeholder(__('No category')),
                         TextEntry::make('unit.name')->label(__('Unit'))->placeholder(__('No unit')),

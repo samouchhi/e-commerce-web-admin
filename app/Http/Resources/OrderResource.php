@@ -29,6 +29,7 @@ class OrderResource extends JsonResource
                     'product_id' => $item->productVariant->product_id,
                     'already_reviewed' => $item->productVariant->product->already_reviewed,
                     'name' => $item->productVariant->product->name,
+                    'kh_name' => $item->productVariant->product->kh_name,
                     'variant' => $item->productVariant->name,
                     'quantity' => $item->quantity,
                     'price' => $item->unit_price,

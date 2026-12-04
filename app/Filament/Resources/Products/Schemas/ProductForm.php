@@ -46,6 +46,10 @@ class ProductForm
                                             ->label(__('Product name'))
                                             ->required()
                                             ->columnSpanFull(),
+                                        TextInput::make('kh_name')
+                                            ->label(__('Khmer name'))
+                                            ->maxLength(255)
+                                            ->columnSpanFull(),
                                         TextInput::make('product_code')
                                             ->label(__('Product code'))
                                             ->required()
