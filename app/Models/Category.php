@@ -12,7 +12,8 @@ class Category extends Model
     use LogsActivityPlus;
 
     protected $fillable = [
-        'name',
+        'en_name',
+        'kh_name',
         'image_path',
     ];
 

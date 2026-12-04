@@ -56,7 +56,7 @@ class ProductForm
 
                 Section::make([
                     Select::make('category_id')->label('Category')->required()
-                        ->relationship('category', 'name')
+                        ->relationship('category', 'en_name')
                         ->searchable()
                         ->preload(),
                     Select::make('unit_id')->label('Unit')->required()

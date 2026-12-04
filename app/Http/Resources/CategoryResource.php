@@ -17,7 +17,9 @@ class CategoryResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'name' => $this->name,
+            'name' => $this->en_name,
+            'en_name' => $this->en_name,
+            'kh_name' => $this->kh_name,
             'image_path' => $this->image_path,
             'image_url' => $this->image_path
                 ? Storage::disk('public')->url($this->image_path)

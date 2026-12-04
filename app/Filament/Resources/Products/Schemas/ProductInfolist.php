@@ -21,7 +21,7 @@ class ProductInfolist
                     ->schema([
                         TextEntry::make('name')->label(__('Product name')),
                         TextEntry::make('product_code')->label(__('Product code')),
-                        TextEntry::make('category.name')->label(__('Name'))->placeholder(__('No category')),
+                        TextEntry::make('category.en_name')->label(__('Name'))->placeholder(__('No category')),
                         TextEntry::make('unit.name')->label(__('Unit'))->placeholder(__('No unit')),
                         IconEntry::make('is_active')->label(__('Active'))->boolean(),
                         IconEntry::make('is_best_seller')->label(__('Best seller'))->boolean(),

@@ -27,7 +27,9 @@ class ProductResource extends JsonResource
                 'category',
                 fn (): array => [
                     'id' => $this->category->id,
-                    'name' => $this->category->name,
+                    'name' => $this->category->en_name,
+                    'en_name' => $this->category->en_name,
+                    'kh_name' => $this->category->kh_name,
                     'image_path' => $this->category->image_path,
                     'image_url' => $this->category->image_path
                         ? Storage::disk('public')->url($this->category->image_path)

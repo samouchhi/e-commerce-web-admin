@@ -38,7 +38,7 @@ class ProductsTable
                     ->label(__('Name'))
                     ->sortable()
                     ->searchable(),
-                TextColumn::make('category.name')
+                TextColumn::make('category.en_name')
                     ->label(__('Category'))
                     ->sortable()
                     ->searchable(),
@@ -78,7 +78,7 @@ class ProductsTable
                 [
                     SelectFilter::make('category_id')
                         ->label(__('Category'))
-                        ->relationship('category', 'name'),
+                        ->relationship('category', 'en_name'),
                     SelectFilter::make('is_active')
                         ->label(__('Status'))
                         ->options([

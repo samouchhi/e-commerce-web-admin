@@ -52,8 +52,10 @@ class CategoryResource extends Resource
     {
         return $schema
             ->components([
-                TextInput::make('name')->label(__('Name'))
-                    ->required(),
+                TextInput::make('en_name')->label(__('English name'))
+                    ->required()->maxLength(255),
+                TextInput::make('kh_name')->label(__('Khmer name'))
+                    ->maxLength(255),
                 FileUpload::make('image_path')
                     ->label(__('Category image'))
                     ->image()
@@ -72,7 +74,9 @@ class CategoryResource extends Resource
                 ImageColumn::make('image_path')
                     ->label(__('Image'))
                     ->disk('public'),
-                TextColumn::make('name')->label(__('Name'))
+                TextColumn::make('en_name')->label(__('English name'))
+                    ->searchable(),
+                TextColumn::make('kh_name')->label(__('Khmer name'))
                     ->searchable(),
                 TextColumn::make('products_count')
                     ->counts('products')
