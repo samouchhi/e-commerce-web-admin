@@ -17,9 +17,26 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Components\Wizard;
 use Filament\Schemas\Components\Wizard\Step;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use RuntimeException;
 
 class ProductForm
 {
+    private static function storeVariantPhoto(array $data): array
+    {
+        if (($data['image_path'] ?? null) instanceof TemporaryUploadedFile) {
+            $path = Storage::disk('public')->putFile('product-variants', $data['image_path']);
+            if ($path === false) {
+                throw new RuntimeException('Could not save the variant photo.');
+            }
+
+            $data['image_path'] = $path;
+        }
+
+        return $data;
+    }
+
     protected static function generateBaseCode(): string
     {
         do {
@@ -111,6 +128,8 @@ class ProductForm
                                     Repeater::make('variants')
                                         ->hiddenLabel()
                                         ->relationship('variants')
+                                        ->mutateRelationshipDataBeforeCreateUsing(self::storeVariantPhoto(...))
+                                        ->mutateRelationshipDataBeforeSaveUsing(self::storeVariantPhoto(...))
                                         ->collapsible()
                                         ->addActionLabel(__('Add'))
                                         ->schema([
@@ -126,8 +145,9 @@ class ProductForm
                                                 ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
                                                 ->maxSize(5120)
                                                 ->disk('public')
-                                                ->directory('product-variants')
                                                 ->preventFilePathTampering()
+                                                // The relationship repeater validates each row again before saving it.
+                                                ->storeFiles(false)
                                                 ->required(),
                                             TextInput::make('stock_qty')
                                                 ->label(__('Stock quantity'))
