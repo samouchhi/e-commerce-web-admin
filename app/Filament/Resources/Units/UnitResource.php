@@ -3,6 +3,8 @@
 namespace App\Filament\Resources\Units;
 
 use App\Filament\Resources\Units\Pages\ManageUnits;
+use App\Models\Product;
+use App\Models\PurchaseItem;
 use App\Models\Unit;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
@@ -11,10 +13,14 @@ use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 use UnitEnum;
 
 class UnitResource extends Resource
@@ -75,12 +81,42 @@ class UnitResource extends Resource
             ->recordActions([
                 ActionGroup::make([
                     EditAction::make(),
-                    DeleteAction::make(),
+                    DeleteAction::make()
+                        ->before(function (DeleteAction $action, Unit $record): void {
+                            if (
+                                Product::query()->where('unit_id', $record->id)->exists()
+                                || PurchaseItem::query()->where('unit_id', $record->id)->exists()
+                            ) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title(__('Cannot delete unit'))
+                                    ->body(__('This unit is still used by products or purchase items.'))
+                                    ->send();
+
+                                $action->cancel();
+                            }
+                        }),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->before(function (DeleteBulkAction $action, EloquentCollection|Collection|LazyCollection $records): void {
+                            $unitIds = $records->pluck('id');
+
+                            if (
+                                Product::query()->whereIn('unit_id', $unitIds)->exists()
+                                || PurchaseItem::query()->whereIn('unit_id', $unitIds)->exists()
+                            ) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title(__('Cannot delete selected units'))
+                                    ->body(__('One or more selected units are still used by products or purchase items.'))
+                                    ->send();
+
+                                $action->cancel();
+                            }
+                        }),
                 ]),
             ]);
     }

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Suppliers;
 
 use App\Filament\Resources\Suppliers\Pages\ManageSuppliers;
+use App\Models\Purchase;
 use App\Models\Supplier;
 use BackedEnum;
 use Filament\Actions\ActionGroup;
@@ -12,12 +13,16 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 use UnitEnum;
 
 class SupplierResource extends Resource
@@ -113,12 +118,34 @@ class SupplierResource extends Resource
             ->recordActions([
                 ActionGroup::make([
                     EditAction::make(),
-                    DeleteAction::make(),
+                    DeleteAction::make()
+                        ->before(function (DeleteAction $action, Supplier $record): void {
+                            if (Purchase::query()->where('supplier_id', $record->id)->exists()) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title(__('Cannot delete supplier'))
+                                    ->body(__('This supplier still has purchase records assigned to it.'))
+                                    ->send();
+
+                                $action->cancel();
+                            }
+                        }),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->before(function (DeleteBulkAction $action, EloquentCollection|Collection|LazyCollection $records): void {
+                            if (Purchase::query()->whereIn('supplier_id', $records->pluck('id'))->exists()) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title(__('Cannot delete selected suppliers'))
+                                    ->body(__('One or more selected suppliers still have purchase records assigned.'))
+                                    ->send();
+
+                                $action->cancel();
+                            }
+                        }),
                 ]),
             ]);
     }

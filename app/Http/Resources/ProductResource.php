@@ -26,7 +26,7 @@ class ProductResource extends JsonResource
             'is_best_seller' => (bool) $this->is_best_seller,
             'category' => $this->whenLoaded(
                 'category',
-                fn (): array => [
+                fn (): ?array => $this->category ? [
                     'id' => $this->category->id,
                     'name' => $this->category->en_name,
                     'en_name' => $this->category->en_name,
@@ -35,12 +35,12 @@ class ProductResource extends JsonResource
                     'image_url' => $this->category->image_path
                         ? Storage::disk('public')->url($this->category->image_path)
                         : null,
-                ]
+                ] : null
             ),
-            'unit' => $this->whenLoaded('unit', fn (): array => [
+            'unit' => $this->whenLoaded('unit', fn (): ?array => $this->unit ? [
                 'id' => $this->unit->id,
                 'name' => $this->unit->name,
-            ]),
+            ] : null),
             'variants' => $this->whenLoaded(
                 'variants',
                 fn (): array => $this->variants

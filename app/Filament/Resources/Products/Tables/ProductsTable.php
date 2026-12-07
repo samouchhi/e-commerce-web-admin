@@ -2,7 +2,10 @@
 
 namespace App\Filament\Resources\Products\Tables;
 
+use App\Models\OrderItems;
 use App\Models\Product;
+use App\Models\ProductVariant;
+use App\Models\PurchaseItem;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
@@ -10,6 +13,7 @@ use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -18,6 +22,9 @@ use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 
 class ProductsTable
 {
@@ -123,12 +130,44 @@ class ProductsTable
                 ActionGroup::make([
                     ViewAction::make(),
                     EditAction::make(),
-                    DeleteAction::make(),
+                    DeleteAction::make()
+                        ->before(function (DeleteAction $action, Product $record): void {
+                            $variantIds = ProductVariant::query()->where('product_id', $record->id)->select('id');
+
+                            if (
+                                OrderItems::query()->whereIn('product_variant_id', $variantIds)->exists()
+                                || PurchaseItem::query()->whereIn('product_variant_id', $variantIds)->exists()
+                            ) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title(__('Cannot delete product'))
+                                    ->body(__('This product is still referenced by orders or purchases.'))
+                                    ->send();
+
+                                $action->cancel();
+                            }
+                        }),
                 ]),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->before(function (DeleteBulkAction $action, EloquentCollection|Collection|LazyCollection $records): void {
+                            $variantIds = ProductVariant::query()->whereIn('product_id', $records->pluck('id'))->select('id');
+
+                            if (
+                                OrderItems::query()->whereIn('product_variant_id', $variantIds)->exists()
+                                || PurchaseItem::query()->whereIn('product_variant_id', $variantIds)->exists()
+                            ) {
+                                Notification::make()
+                                    ->danger()
+                                    ->title(__('Cannot delete selected products'))
+                                    ->body(__('One or more selected products are still referenced by orders or purchases.'))
+                                    ->send();
+
+                                $action->cancel();
+                            }
+                        }),
                 ]),
             ]);
     }
