@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class Product extends Model
 {
@@ -32,6 +33,13 @@ class Product extends Model
         'status' => ProductStatusEnum::class,
         'price' => 'decimal:2',
     ];
+
+    protected static function booted(): void
+    {
+        $flush = fn () => [Cache::deleteMultiple(['api.categories', 'filament.nav_badge.products']), Cache::put('api.products.version', ((int) Cache::get('api.products.version', 1)) + 1)];
+        static::saved($flush);
+        static::deleted($flush);
+    }
 
     public function category(): BelongsTo
     {

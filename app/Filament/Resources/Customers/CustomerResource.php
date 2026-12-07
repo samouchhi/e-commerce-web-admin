@@ -15,6 +15,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
 class CustomerResource extends Resource
@@ -36,7 +37,7 @@ class CustomerResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        return static::getModel()::count();
+        return Cache::memo()->remember('filament.nav_badge.customers', 60, fn (): string => (string) static::getModel()::count());
     }
 
     protected static ?string $model = Customer::class;

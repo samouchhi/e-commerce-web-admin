@@ -26,11 +26,13 @@ class UserStatsWidget extends StatsOverviewWidget
         $orders = Order::query();
 
         if (! $allTime) {
-            $orders->whereDate('created_at', '>=', $startDate)
-                ->whereDate('created_at', '<=', $endDate);
+            $orders->whereBetween('created_at', [
+                Carbon::parse($startDate)->startOfDay(),
+                Carbon::parse($endDate)->endOfDay(),
+            ]);
         }
 
-        $totalRevenue = (clone $orders)->where('payment_status', 'paid')->sum('total_amount');
+        $totalRevenue = (float) (clone $orders)->where('payment_status', 'paid')->sum('total_amount');
 
         return [
             Stat::make(__('Total Revenue'), '$'.number_format($totalRevenue, 2))

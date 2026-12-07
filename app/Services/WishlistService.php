@@ -10,11 +10,7 @@ class WishlistService
 {
     public function read(int $customerId): array
     {
-        return DB::transaction(function () use ($customerId): array {
-            DB::table('customers')->where('id', $customerId)->lockForUpdate()->first();
-
-            return $this->entries($customerId);
-        });
+        return $this->entries($customerId);
     }
 
     public function sync(int $customerId, array $operations): array
@@ -70,20 +66,35 @@ class WishlistService
     private function entries(int $customerId): array
     {
         $entries = DB::table('wishlist_entries')->where('customer_id', $customerId)->orderByDesc('id')->get();
-        $products = $this->products($entries->pluck('product_id')->all());
+        $products = $entries->isEmpty() ? [] : $this->products($entries->pluck('product_id')->all());
+        $staleSnapshots = [];
 
-        return ['revision' => (int) DB::table('wishlist_operations')->where('customer_id', $customerId)->max('id'), 'entries' => $entries->map(function (object $entry) use ($products): array {
+        $mapped = $entries->map(function (object $entry) use ($products, &$staleSnapshots): array {
             $product = $products[$entry->product_id] ?? null;
             $snapshot = json_decode($entry->snapshot, true, flags: JSON_THROW_ON_ERROR);
             if ($product !== null) {
                 $current = $this->snapshot($product);
                 if ($current !== $snapshot) {
                     $snapshot = $current;
-                    DB::table('wishlist_entries')->where('id', $entry->id)->update(['snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR)]);
+                    $staleSnapshots[] = [
+                        'id' => $entry->id,
+                        'customer_id' => $entry->customer_id,
+                        'product_id' => $entry->product_id,
+                        'snapshot' => json_encode($snapshot, JSON_THROW_ON_ERROR),
+                    ];
                 }
             }
 
             return [...$snapshot, 'product' => $product, 'available' => $product !== null];
-        })->all()];
+        })->all();
+
+        if ($staleSnapshots !== []) {
+            DB::table('wishlist_entries')->upsert($staleSnapshots, ['id'], ['snapshot']);
+        }
+
+        return [
+            'revision' => (int) DB::table('wishlist_operations')->where('customer_id', $customerId)->max('id'),
+            'entries' => $mapped,
+        ];
     }
 }

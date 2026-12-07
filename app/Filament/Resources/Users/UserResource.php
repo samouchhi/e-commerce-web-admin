@@ -17,6 +17,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Cache;
 use UnitEnum;
 
 class UserResource extends Resource
@@ -38,7 +39,7 @@ class UserResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        return static::getModel()::count();
+        return Cache::memo()->remember('filament.nav_badge.users', 60, fn (): string => (string) static::getModel()::count());
     }
 
     protected static ?string $model = User::class;

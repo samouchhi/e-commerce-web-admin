@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Asignua\FilamentActivityLogPlus\Concerns\LogsActivityPlus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class Logistic extends Model
 {
@@ -18,4 +19,10 @@ class Logistic extends Model
         'image',
         'price',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::forget('api.logistics'));
+        static::deleted(fn () => Cache::forget('api.logistics'));
+    }
 }

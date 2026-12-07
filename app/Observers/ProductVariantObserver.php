@@ -6,6 +6,7 @@ use App\Models\GeneralSetting;
 use App\Models\ProductVariant;
 use App\Models\User;
 use Filament\Notifications\Notification;
+use Illuminate\Support\Facades\Cache;
 
 class ProductVariantObserver
 {
@@ -14,7 +15,7 @@ class ProductVariantObserver
      */
     public function created(ProductVariant $productVariant): void
     {
-        //
+        $this->bumpProductsCache();
     }
 
     /**
@@ -22,6 +23,18 @@ class ProductVariantObserver
      */
     public function updated(ProductVariant $productVariant): void
     {
+        $this->bumpProductsCache();
+
+        if (! $productVariant->wasChanged('stock_qty')) {
+            return;
+        }
+
+        $alertStock = GeneralSetting::query()->value('alert_stock');
+
+        if ($alertStock === null || $productVariant->stock_qty > $alertStock) {
+            return;
+        }
+
         $user = User::whereHas('roles.permissions', function ($query) {
             $query->where('name', 'ViewAny:Order');
         })->first();
@@ -29,15 +42,8 @@ class ProductVariantObserver
         if (! $user) {
             return;
         }
-        $alertStock = GeneralSetting::query()->value('alert_stock');
 
-        if (
-            $user === null ||
-            ! $productVariant->wasChanged('stock_qty') ||
-            $productVariant->stock_qty > $alertStock
-        ) {
-            return;
-        }
+        $productVariant->loadMissing('product:id,name');
 
         Notification::make()
             ->title('Low Stock Alert!')
@@ -52,7 +58,12 @@ class ProductVariantObserver
      */
     public function deleted(ProductVariant $productVariant): void
     {
-        //
+        $this->bumpProductsCache();
+    }
+
+    private function bumpProductsCache(): void
+    {
+        Cache::put('api.products.version', ((int) Cache::get('api.products.version', 1)) + 1);
     }
 
     /**

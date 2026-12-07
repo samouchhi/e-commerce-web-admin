@@ -17,12 +17,14 @@ use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class ProductsTable
 {
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['variants:id,product_id,image_path', 'images:id,product_id,image_path']))
             ->columns([
                 ToggleColumn::make('is_active')
                     ->label(__('Status'))
@@ -51,18 +53,21 @@ class ProductsTable
                     ->searchable()
                     ->badge(),
 
-                TextColumn::make('variants.price')
+                TextColumn::make('variants_min_price')
+                    ->min('variants', 'price')
                     ->label(__('Price'))
                     ->money('USD')
-                    ->getStateUsing((fn (Product $record) => $record->variants->min('price'))),
-                TextColumn::make('variants.cost')
+                    ->sortable(),
+                TextColumn::make('variants_min_cost')
+                    ->min('variants', 'cost')
                     ->label(__('Cost'))
                     ->money('USD')
-                    ->getStateUsing((fn (Product $record) => $record->variants->min('cost'))),
+                    ->sortable(),
                 // SelectColumn::make('status')->label(__('Status'))->options(ProductStatusEnum::class)->searchableOptions(),
-                TextColumn::make('stock_count')
+                TextColumn::make('variants_sum_stock_qty')
+                    ->sum('variants', 'stock_qty')
                     ->label(__('Quantity'))
-                    ->state(fn (Product $record) => $record->variants->sum('stock_qty'))
+                    ->default(0)
                     ->sortable()
                     ->badge()
                     ->color(fn ($state) => $state < 10 ? 'danger' : 'success'),

@@ -16,6 +16,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Support\Facades\Cache;
 
 class OrderResource extends Resource
 {
@@ -40,7 +41,7 @@ class OrderResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        return static::getModel()::count();
+        return Cache::memo()->remember('filament.nav_badge.orders', 60, fn (): string => (string) static::getModel()::count());
     }
 
     public static function getWidgets(): array

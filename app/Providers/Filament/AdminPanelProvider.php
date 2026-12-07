@@ -25,6 +25,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
@@ -46,18 +47,12 @@ class AdminPanelProvider extends PanelProvider
             ->maxContentWidth(Width::Full)
             ->topbar(true)
             ->databaseNotifications(livewireComponent: DatabaseNotifications::class)
+            ->databaseNotificationsPolling('60s')
             ->viteTheme('resources/css/filament/dashboard/theme.css')
 
-            ->brandLogo(fn (): ?string => ($logo = GeneralSetting::query()->value('site_logo')) && Storage::disk('public')->exists($logo)
-                ? Storage::disk('public')->url($logo)
-                : null)
+            ->brandLogo(fn (): ?string => $this->getBranding()['logo'])
             ->brandLogoHeight('3rem')
-            ->favicon(
-                fn (): ?string => ($icon = GeneralSetting::query()->value('site_favicon'))
-                    && Storage::disk('public')->exists($icon)
-                    ? Storage::disk('public')->url($icon)
-                    : null
-            )
+            ->favicon(fn (): ?string => $this->getBranding()['favicon'])
             ->sidebarCollapsibleOnDesktop()
             ->spa()
             ->login(Login::class)
@@ -116,5 +111,16 @@ class AdminPanelProvider extends PanelProvider
                 Authenticate::class,
 
             ]);
+    }
+
+    /** @return array{logo: ?string, favicon: ?string} */
+    private function getBranding(): array
+    {
+        return Cache::memo()->remember('filament.panel.branding', 300, function (): array {
+            $setting = GeneralSetting::query()->first(['site_logo', 'site_favicon']);
+            $url = fn (?string $path): ?string => $path && Storage::disk('public')->exists($path) ? Storage::disk('public')->url($path) : null;
+
+            return ['logo' => $url($setting?->site_logo), 'favicon' => $url($setting?->site_favicon)];
+        });
     }
 }

@@ -10,6 +10,7 @@ use GuzzleHttp\Cookie\CookieJar;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -34,9 +35,9 @@ class AbaPaymentService
 
     public function generatePayment(Order $order): Payments
     {
-        return DB::transaction(function () use ($order): Payments {
-            $payment = $order->payment()->lockForUpdate()->firstOrFail();
-            $order = $payment->order()->lockForUpdate()->firstOrFail();
+        return Cache::lock("aba:generate:{$order->id}", 35)->block(5, function () use ($order): Payments {
+            $payment = $order->payment()->firstOrFail();
+            $order = $payment->order()->firstOrFail();
 
             abort_unless($order->payment_status === PaymentStatus::Pending && $payment->status === 'pending', 422, 'Order is not pending payment.');
 
@@ -51,15 +52,26 @@ class AbaPaymentService
 
             $result = $this->generateQr((string) $order->total_amount);
 
-            $payment->update([
-                'amount' => $order->total_amount,
-                'qr_string' => $result['qr_string'],
-                'aba_transaction_id' => $result['transaction_id'],
-                'aba_context' => $result['context'],
-                'qr_expiration_at' => now()->addSeconds($result['expire_in_sec']),
-            ]);
+            return DB::transaction(function () use ($payment, $result): Payments {
+                $payment = Payments::query()->lockForUpdate()->findOrFail($payment->id);
+                $order = $payment->order()->lockForUpdate()->firstOrFail();
 
-            return $payment;
+                abort_unless($order->payment_status === PaymentStatus::Pending && $payment->status === 'pending', 422, 'Order is not pending payment.');
+
+                if ($payment->qr_string !== null) {
+                    return $payment;
+                }
+
+                $payment->update([
+                    'amount' => $order->total_amount,
+                    'qr_string' => $result['qr_string'],
+                    'aba_transaction_id' => $result['transaction_id'],
+                    'aba_context' => $result['context'],
+                    'qr_expiration_at' => now()->addSeconds($result['expire_in_sec']),
+                ]);
+
+                return $payment;
+            });
         });
     }
 
@@ -132,7 +144,18 @@ class AbaPaymentService
 
     public function verifyPayment(Payments $payment): Payments
     {
-        return DB::transaction(function () use ($payment): Payments {
+        $payment->loadMissing('order');
+        $order = $payment->order;
+
+        if ($payment->status !== 'pending' || $order === null || $order->payment_status !== PaymentStatus::Pending) {
+            return $payment;
+        }
+
+        abort_unless($payment->aba_context !== null, 409, 'An ABA payment QR has not been generated.');
+
+        $action = $this->checkPayment($payment->aba_context);
+
+        return DB::transaction(function () use ($payment, $action): Payments {
             $payment = Payments::query()->lockForUpdate()->findOrFail($payment->id);
             $order = $payment->order()->lockForUpdate()->firstOrFail();
 
@@ -140,9 +163,6 @@ class AbaPaymentService
                 return $payment;
             }
 
-            abort_unless($payment->aba_context !== null, 409, 'An ABA payment QR has not been generated.');
-
-            $action = $this->checkPayment($payment->aba_context);
             $payment->aba_last_action = $action;
 
             if ($action === 'approved') {

@@ -8,7 +8,9 @@ use App\Http\Requests\UpdateProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
@@ -16,11 +18,12 @@ class ProductController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::with(['category', 'variants', 'images', 'unit', 'discounts'])->orderBy('created_at', 'desc')->paginate(10);
+        $page = max(1, (int) $request->query('page', 1));
+        $key = 'api.products.v'.Cache::get('api.products.version', 1).".page.{$page}";
 
-        return ProductResource::collection($products);
+        return ProductResource::collection(Cache::remember($key, 300, fn () => Product::with(['category', 'variants', 'images', 'unit', 'discounts'])->latest()->paginate(10, ['*'], 'page', $page)));
     }
 
     /**
@@ -58,9 +61,9 @@ class ProductController extends Controller
      */
     public function show(string $id)
     {
-        $product = Product::with(['category', 'variants', 'images', 'unit', 'discounts'])->findOrFail($id);
+        $key = 'api.products.v'.Cache::get('api.products.version', 1).".show.{$id}";
 
-        return new ProductResource($product);
+        return new ProductResource(Cache::remember($key, 300, fn () => Product::with(['category', 'variants', 'images', 'unit', 'discounts'])->findOrFail($id)));
     }
 
     /**

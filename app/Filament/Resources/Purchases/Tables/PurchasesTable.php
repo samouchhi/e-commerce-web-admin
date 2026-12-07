@@ -46,8 +46,9 @@ class PurchasesTable
                 TextColumn::make('payment_status')->label(__('Payment Status'))->sortable()->badge(),
                 TextColumn::make('shipping_status')->label(__('Shipping Status'))->sortable()
                     ->badge(),
-                TextColumn::make('Items Qty')
-                    ->getStateUsing(fn ($record) => $record->items->sum('quantity'))
+                TextColumn::make('items_sum_quantity')
+                    ->sum('items', 'quantity')
+                    ->default(0)
                     ->label(__('Items Qty'))->sortable()->badge(),
             ])
 

@@ -11,7 +11,7 @@ class TelegramService
      */
     public function settings(): ?PaymentMethod
     {
-        return PaymentMethod::query()->first();
+        return once(fn (): ?PaymentMethod => PaymentMethod::query()->select(['id', 'bot_token', 'bot_chat_id'])->first());
     }
 
     public function token(): ?string

@@ -139,8 +139,7 @@ class Dashboard extends BaseDashboard
         $today = Carbon::today();
         $yesterday = $today->copy()->subDay()->toDateString();
         $lastMonth = $today->copy()->subMonthNoOverflow();
-        $firstOrder = Order::query()->min('created_at');
-        $lastOrder = Order::query()->max('created_at');
+        [$firstOrder, $lastOrder] = once(fn (): array => [Order::min('created_at'), Order::max('created_at')]);
 
         return [
             'all_time' => [

@@ -98,8 +98,10 @@ class RevenueChart extends ChartWidget
         $orders = Order::query()->where('payment_status', 'paid');
 
         if (! $allTime) {
-            $orders->whereDate('created_at', '>=', $startDate)
-                ->whereDate('created_at', '<=', $endDate);
+            $orders->whereBetween('created_at', [
+                Carbon::parse($startDate)->startOfDay(),
+                Carbon::parse($endDate)->endOfDay(),
+            ]);
         }
 
         $revenueByDate = $orders

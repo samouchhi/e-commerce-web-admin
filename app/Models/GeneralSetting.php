@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Asignua\FilamentActivityLogPlus\Concerns\LogsActivityPlus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 
 class GeneralSetting extends Model
 {
@@ -25,4 +26,11 @@ class GeneralSetting extends Model
         'site_youtube_url',
         'site_telegram_url',
     ];
+
+    protected static function booted(): void
+    {
+        $flush = fn () => Cache::deleteMultiple(['api.settings', 'filament.panel.branding']);
+        static::saved($flush);
+        static::deleted($flush);
+    }
 }

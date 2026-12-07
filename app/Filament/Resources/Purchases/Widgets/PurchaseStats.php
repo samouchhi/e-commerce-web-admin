@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Purchases\Widgets;
 
+use App\Filament\Resources\Purchases\PurchaseResource;
+use App\Models\PurchaseItem;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -10,9 +12,9 @@ class PurchaseStats extends StatsOverviewWidget
     protected function getStats(): array
     {
         return [
-            Stat::make('Total Purchases', \App\Filament\Resources\Purchases\PurchaseResource::getModel()::count()),
-            Stat::make('Total Items', \App\Filament\Resources\Purchases\PurchaseResource::getModel()::with('items')->get()->sum(fn($purchase) => $purchase->items->sum('quantity'))),
-            Stat::make('Total Cost', '$' . number_format(\App\Filament\Resources\Purchases\PurchaseResource::getModel()::with('items')->get()->sum(fn($purchase) => $purchase->items->sum('sub_total')), 2)),
+            Stat::make('Total Purchases', PurchaseResource::getModel()::count()),
+            Stat::make('Total Items', (int) PurchaseItem::sum('quantity')),
+            Stat::make('Total Cost', '$'.number_format((float) PurchaseItem::sum('sub_total'), 2)),
         ];
     }
 }

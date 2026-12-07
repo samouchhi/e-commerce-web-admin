@@ -4,20 +4,25 @@ namespace App\Notifications;
 
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
 use NotificationChannels\Telegram\TelegramMessage;
 
-class TelegramNotification extends Notification
+class TelegramNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+
+    public int $tries = 3;
+
+    /** @var array<int, int> */
+    public array $backoff = [5, 15, 30];
 
     /**
      * Create a new notification instance.
      */
     public function __construct()
     {
-        //
+        $this->afterCommit();
     }
 
     /**
@@ -44,6 +49,20 @@ class TelegramNotification extends Notification
     public function toTelegram($notifiable): ?TelegramMessage
     {
         $telegram = app(TelegramService::class);
+        $token = $telegram->token();
+        $chatId = $telegram->chatId();
+
+        if (empty($token) || empty($chatId)) {
+            return null;
+        }
+
+        $notifiable->loadMissing([
+            'items.productVariant.product:id,name',
+            'payment:id,order_id,aba_last_action',
+            'address:id,order_id,phone',
+            'customer:id,phone',
+        ]);
+
         $url = url("dashboard/orders/{$notifiable->id}");
 
         $items = $notifiable->items
@@ -56,13 +75,6 @@ class TelegramNotification extends Notification
                     "   ចំនួន: {$item->quantity} × {$item->unit_price}$ = {$item->subtotal_price}$";
             })
             ->implode("\n");
-
-        $token = $telegram->token();
-        $chatId = $telegram->chatId();
-
-        if (empty($token) || empty($chatId)) {
-            return null;
-        }
 
         $manual_approve = $notifiable->payment->aba_last_action != 'approved'
             ? '⚠️ *ការទូទាត់ត្រូវបានអនុម័តដោយដៃ!*'
