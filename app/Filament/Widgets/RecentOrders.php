@@ -35,12 +35,12 @@ class RecentOrders extends TableWidget
                 ->limit(5)
                 ->where('payment_status', 'paid')
                 ->when($this->pageFilters['product_id'] ?? null, fn (Builder $query, int|string $productId) => $query->whereHas('items.productVariant', fn (Builder $query) => $query->where('product_id', $productId)))
-                ->with('customer')->withCount('items'))
+                ->with(['customer', 'address'])->withCount('items'))
 
             ->paginated(false)
             ->columns([
                 TextColumn::make('order_number')->label(__('Order'))->weight('medium'),
-                TextColumn::make('customer.name')->label(__('Customer'))->placeholder(__('Guest')),
+                TextColumn::make('address.phone')->label(__('Phone'))->placeholder(fn (Order $record): string => $record->customer?->phone ?? __('Guest')),
                 TextColumn::make('items_count')->label(__('Items'))->alignCenter()->badge(),
                 TextColumn::make('total_amount')->label(__('Total'))->money('usd', true),
                 TextColumn::make('payment_status')->label(__('Status'))->badge(),

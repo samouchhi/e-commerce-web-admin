@@ -45,14 +45,16 @@ Route::get('addresses', [AddressController::class, 'index'])->middleware('auth:s
 Route::delete('addresses/{address}', [AddressController::class, 'destroy'])->middleware('auth:sanctum');
 
 Route::match(['get', 'post'], 'orders/{order}/payment', [AbaPaymentController::class, 'generatePayment'])
-    ->middleware(['auth:sanctum', 'throttle:20,1']);
+    ->middleware('throttle:20,1');
 
 Route::apiResource('orders', OrderController::class)
-    ->middleware('auth:sanctum')
-    ->middlewareFor('store', 'throttle:checkout');
+    ->except(['store'])
+    ->middleware('auth:sanctum');
+Route::post('orders', [OrderController::class, 'store'])
+    ->middleware('throttle:checkout');
 
 Route::get('orders/{order}/verify', [AbaPaymentController::class, 'verifyPayment'])
-    ->middleware(['auth:sanctum', 'throttle:30,1']);
+    ->middleware('throttle:30,1');
 
 Route::get('banners', [BannerController::class, 'index']);
 Route::post('/verify-otp', VerifyOtpController::class)

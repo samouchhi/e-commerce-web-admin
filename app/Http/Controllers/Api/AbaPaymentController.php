@@ -19,7 +19,7 @@ class AbaPaymentController extends Controller
 
     public function generatePayment(Request $request, Order $order): JsonResponse
     {
-        abort_unless($request->user() instanceof Customer && (string) $order->customer_id === (string) $request->user()->getAuthIdentifier(), 403);
+        $this->authorizeOrderAccess($request, $order);
         $payment = $this->aba->generatePayment($order);
         $image = (new QRCode(new QROptions([
             'outputType' => QROutputInterface::GDIMAGE_PNG,
@@ -34,7 +34,7 @@ class AbaPaymentController extends Controller
             'currency' => $payment->currency,
             'merchant_name' => $this->merchantName($payment->qr_string),
             'qr_image' => $image,
-            'deeplink_url' => 'abamobilebank://ababank.com?' . http_build_query([
+            'deeplink_url' => 'abamobilebank://ababank.com?'.http_build_query([
                 'type' => 'payway',
                 'qrcode' => $payment->qr_string,
             ], '', '&', PHP_QUERY_RFC3986),
@@ -45,7 +45,7 @@ class AbaPaymentController extends Controller
 
     public function verifyPayment(Request $request, Order $order): JsonResponse
     {
-        abort_unless($request->user() instanceof Customer && (string) $order->customer_id === (string) $request->user()->getAuthIdentifier(), 403);
+        $this->authorizeOrderAccess($request, $order);
         $payment = $this->aba->verifyPayment($order->payment()->firstOrFail());
 
         return response()->json([
@@ -61,6 +61,22 @@ class AbaPaymentController extends Controller
                 default => 'Payment is not yet confirmed.',
             },
         ], 200, [], JSON_UNESCAPED_SLASHES)->header('Cache-Control', 'no-store, private');
+    }
+
+    private function authorizeOrderAccess(Request $request, Order $order): void
+    {
+        $user = $request->user('sanctum');
+
+        if ($order->customer_id !== null) {
+            abort_unless(
+                $user instanceof Customer && (string) $order->customer_id === (string) $user->getAuthIdentifier(),
+                403,
+            );
+
+            return;
+        }
+
+        abort_unless($order->hasValidGuestToken($request->header('X-Guest-Token')), 403);
     }
 
     private function merchantName(string $qr): ?string

@@ -27,7 +27,8 @@ class OrdersTable
             ->columns([
                 TextColumn::make('order_number')->label(__('Order number'))
                     ->searchable(),
-                TextColumn::make('customer.name')->label(__('Name'))
+                TextColumn::make('address.phone')->label(__('Phone'))
+                    ->placeholder(fn (Order $record): string => $record->customer?->phone ?? '-')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('logistic.name')->label(__('Name'))

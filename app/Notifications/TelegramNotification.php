@@ -2,10 +2,8 @@
 
 namespace App\Notifications;
 
-use App\Models\GeneralSetting;
 use App\Services\TelegramService;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use NotificationChannels\Telegram\TelegramMessage;
@@ -53,8 +51,8 @@ class TelegramNotification extends Notification
                 $product = $item->productVariant->product->name;
                 $variant = $item->productVariant->name;
 
-                return "• {$product}\n" .
-                    "   ប្រភេទ: {$variant}\n" .
+                return "• {$product}\n".
+                    "   ប្រភេទ: {$variant}\n".
                     "   ចំនួន: {$item->quantity} × {$item->unit_price}$ = {$item->subtotal_price}$";
             })
             ->implode("\n");
@@ -66,25 +64,25 @@ class TelegramNotification extends Notification
             return null;
         }
 
-
         $manual_approve = $notifiable->payment->aba_last_action != 'approved'
-            ? "⚠️ *ការទូទាត់ត្រូវបានអនុម័តដោយដៃ!*"
-            : "✅ *ការទូទាត់ត្រូវបានអនុម័តដោយស្វ័យប្រវត្តិ!*";
+            ? '⚠️ *ការទូទាត់ត្រូវបានអនុម័តដោយដៃ!*'
+            : '✅ *ការទូទាត់ត្រូវបានអនុម័តដោយស្វ័យប្រវត្តិ!*';
+
+        $customerPhone = $notifiable->address?->phone ?? $notifiable->customer?->phone ?? '-';
 
         return TelegramMessage::create()
             ->token($token)
             ->to($chatId)
 
             ->content(
-                $manual_approve .
-                    "\n🛒 *ទទួលបានការបញ្ជាទិញថ្មី!*\n\n" .
-                    "📦 *លេខបញ្ជាទិញ:* `{$notifiable->order_number}`\n" .
-                    "👤 *ឈ្មោះអតិថិជន:* {$notifiable->customer->name}\n" .
-                    "📞 *ទូរស័ព្ទ:* {$notifiable->customer->phone}\n" .
-                    "💰 *ប្រាក់សរុប:* {$notifiable->total_amount}$\n\n" .
-                    "━━━━━━━━━━━━━━\n\n" .
-                    "🛍️ *ទំនិញដែលបានបញ្ជាទិញ:*\n\n" .
-                    $items .
+                $manual_approve.
+                    "\n🛒 *ទទួលបានការបញ្ជាទិញថ្មី!*\n\n".
+                    "📦 *លេខបញ្ជាទិញ:* `{$notifiable->order_number}`\n".
+                    "📞 *ទូរស័ព្ទ:* {$customerPhone}\n".
+                    "💰 *ប្រាក់សរុប:* {$notifiable->total_amount}$\n\n".
+                    "━━━━━━━━━━━━━━\n\n".
+                    "🛍️ *ទំនិញដែលបានបញ្ជាទិញ:*\n\n".
+                    $items.
                     "\n\n━━━━━━━━━━━━━━"
             )
             ->button('📄 វិក័យប័ត្រ', $url);

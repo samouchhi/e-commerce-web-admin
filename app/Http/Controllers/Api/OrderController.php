@@ -42,16 +42,24 @@ class OrderController extends Controller
      */
     public function store(StoreOrderRequest $request, OrderStockService $stockService): OrderResource
     {
-        abort_unless($request->user() instanceof Customer, 403);
+        $authUser = $request->user('sanctum');
+        abort_if($authUser !== null && ! ($authUser instanceof Customer), 403);
         $data = $request->validated();
-        $order = DB::transaction(function () use ($data, $request, $stockService): Order {
-            $customer = Customer::query()->lockForUpdate()->findOrFail($request->user()->id);
+        $order = DB::transaction(function () use ($data, $authUser, $stockService): Order {
+            $customer = null;
+            $plainGuestToken = null;
 
-            abort_if(
-                $customer->orders()->where('payment_status', PaymentStatus::Pending)->exists(),
-                409,
-                'Complete your pending checkout or wait for it to expire before placing another order.',
-            );
+            if ($authUser instanceof Customer) {
+                $customer = Customer::query()->lockForUpdate()->findOrFail($authUser->id);
+
+                abort_if(
+                    $customer->orders()->where('payment_status', PaymentStatus::Pending)->exists(),
+                    409,
+                    'Complete your pending checkout or wait for it to expire before placing another order.',
+                );
+            } else {
+                $plainGuestToken = bin2hex(random_bytes(32));
+            }
 
             $prepared = $this->prepareOrderItems($data['items']);
             $shippingCents = isset($data['logistic_id'])
@@ -64,7 +72,9 @@ class OrderController extends Controller
             }
 
             $order = Order::create([
-                'customer_id' => $request->user()->id,
+                'customer_id' => $customer?->id,
+                'guest_name' => $customer === null ? ($data['name'] ?? null) : null,
+                'guest_token_hash' => $plainGuestToken !== null ? hash('sha256', $plainGuestToken) : null,
                 'logistic_id' => $data['logistic_id'] ?? null,
                 'order_number' => 'ORD-'.Str::upper(Str::random(6)),
                 'subtotal_amount' => number_format($prepared['subtotal_cents'] / 100, 2, '.', ''),
@@ -75,8 +85,9 @@ class OrderController extends Controller
             ]);
 
             $order->items()->createMany($prepared['items']);
-            $this->saveOrderDetails($order, $data);
+            $this->saveOrderDetails($order, $data, $customer);
             $stockService->reserve($order->load('items'));
+            $order->plainGuestToken = $plainGuestToken;
 
             return $order;
         });
@@ -122,14 +133,17 @@ class OrderController extends Controller
     }
 
     /**
-     * @param  array{name: string, phone: string, address: string, city: string, note?: string|null}  $data
+     * @param  array{name?: string|null, phone: string, address: string, city: string, note?: string|null}  $data
      */
-    private function saveOrderDetails(Order $order, array $data): void
+    private function saveOrderDetails(Order $order, array $data, ?Customer $customer = null): void
     {
-        $order->customer()->update([
-            'name' => $data['name'],
-            'phone' => $data['phone'],
-        ]);
+        if ($customer !== null) {
+            $customerData = ['phone' => $data['phone']];
+            if (filled($data['name'] ?? null)) {
+                $customerData['name'] = $data['name'];
+            }
+            $customer->update($customerData);
+        }
         $order->address()->create([
             'address' => $data['address'],
             'city' => $data['city'],

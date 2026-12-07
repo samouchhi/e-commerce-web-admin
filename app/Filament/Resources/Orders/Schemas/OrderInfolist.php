@@ -108,10 +108,6 @@ class OrderInfolist
                     Section::make(__('Customer & delivery'))
                         ->icon('heroicon-o-truck')
                         ->schema([
-                            TextEntry::make('customer.name')
-                                ->label(__('Customer'))
-                                ->weight(FontWeight::SemiBold)
-                                ->placeholder(__('Not provided')),
                             TextEntry::make('address.phone')
                                 ->label(__('Phone'))
                                 ->icon('heroicon-o-phone')

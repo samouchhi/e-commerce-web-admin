@@ -31,10 +31,20 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        RateLimiter::for('checkout', fn (Request $request): array => [
-            Limit::perMinute(5)->by('customer:'.$request->user()->getAuthIdentifier()),
-            Limit::perMinute(20)->by('ip:'.$request->ip()),
-        ]);
+        RateLimiter::for('checkout', function (Request $request): array {
+            $user = $request->user('sanctum');
+
+            if ($user !== null) {
+                return [
+                    Limit::perMinute(5)->by('customer:'.$user->getAuthIdentifier()),
+                    Limit::perMinute(20)->by('ip:'.$request->ip()),
+                ];
+            }
+
+            return [
+                Limit::perMinute(5)->by('guest-ip:'.$request->ip()),
+            ];
+        });
 
         LanguageSwitch::configureUsing(fn (LanguageSwitch $switch): LanguageSwitch => $switch
             ->locales(['en', 'km'])

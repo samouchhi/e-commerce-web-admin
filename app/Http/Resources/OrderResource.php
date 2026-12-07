@@ -17,7 +17,8 @@ class OrderResource extends JsonResource
         return [
             'id' => $this->id,
             'order_number' => $this->order_number,
-            'customer_name' => $this->customer->name,
+            'customer_name' => $this->customer?->name ?? $this->guest_name,
+            'guest_token' => $this->when($this->plainGuestToken !== null, $this->plainGuestToken),
             'logistic' => $this->logistic?->name,
             'total_amount' => $this->total_amount,
             'subtotal_amount' => $this->subtotal_amount,

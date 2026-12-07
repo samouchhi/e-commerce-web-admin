@@ -27,7 +27,7 @@ class StoreOrderRequest extends FormRequest
         return [
             // 'order_number' => ['required', 'string', 'unique:orders,order_number'],
             // 'customer_id' => ['required', 'exists:customers,id'],
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['nullable', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:30'],
             'address' => ['required', 'string', 'max:255'],
             'city' => ['required', 'string', 'max:255'],
