@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -18,12 +19,22 @@ class ProductController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(Request $request)
+    public function index(Request $request): JsonResponse
     {
         $page = max(1, (int) $request->query('page', 1));
         $key = 'api.products.v'.Cache::get('api.products.version', 1).".page.{$page}";
 
-        return ProductResource::collection(Cache::remember($key, 300, fn () => Product::with(['category', 'variants', 'images', 'unit', 'discounts'])->latest()->paginate(10, ['*'], 'page', $page)));
+        $payload = Cache::remember(
+            $key,
+            300,
+            fn (): array => ProductResource::collection(
+                Product::with(['category', 'variants', 'images', 'unit', 'discounts'])
+                    ->latest()
+                    ->paginate(10, ['*'], 'page', $page)
+            )->response()->getData(true)
+        );
+
+        return response()->json($payload);
     }
 
     /**
@@ -59,11 +70,19 @@ class ProductController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(string $id): JsonResponse
     {
         $key = 'api.products.v'.Cache::get('api.products.version', 1).".show.{$id}";
 
-        return new ProductResource(Cache::remember($key, 300, fn () => Product::with(['category', 'variants', 'images', 'unit', 'discounts'])->findOrFail($id)));
+        $payload = Cache::remember(
+            $key,
+            300,
+            fn (): array => (new ProductResource(
+                Product::with(['category', 'variants', 'images', 'unit', 'discounts'])->findOrFail($id)
+            ))->response()->getData(true)
+        );
+
+        return response()->json($payload);
     }
 
     /**

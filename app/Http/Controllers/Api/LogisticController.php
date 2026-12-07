@@ -16,11 +16,15 @@ class LogisticController extends Controller
      */
     public function index(): JsonResponse
     {
-        $logistic = Cache::remember('api.logistics', 600, fn () => Logistic::query()->get());
+        $logistics = Cache::remember(
+            'api.logistics',
+            600,
+            fn (): array => LogisticResource::collection(Logistic::query()->get())->resolve()
+        );
 
         return response()->json([
             'success' => true,
-            'data' => LogisticResource::collection($logistic),
+            'data' => $logistics,
         ]);
     }
 

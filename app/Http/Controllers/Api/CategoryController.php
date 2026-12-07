@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Cache;
 
 class CategoryController extends Controller
@@ -14,11 +14,17 @@ class CategoryController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): AnonymousResourceCollection
+    public function index(): JsonResponse
     {
-        $categories = Cache::remember('api.categories', 600, fn () => Category::query()->with('products')->get());
+        $payload = Cache::remember(
+            'api.categories',
+            600,
+            fn (): array => CategoryResource::collection(
+                Category::query()->with('products')->get()
+            )->response()->getData(true)
+        );
 
-        return CategoryResource::collection($categories);
+        return response()->json($payload);
     }
 
     /**
