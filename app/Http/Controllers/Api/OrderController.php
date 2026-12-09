@@ -27,8 +27,7 @@ class OrderController extends Controller
         abort_unless($auth instanceof Customer, 403);
         $orders = Order::query()
             ->where('customer_id', $auth->id)
-            ->where('payment_status', PaymentStatus::Paid)
-            ->with(['customer', 'logistic', 'items.productVariant.product' => fn ($query) => $query->withExists([
+            ->with(['customer', 'logistic', 'payment', 'items.productVariant.product' => fn ($query) => $query->withExists([
                 'reviews as already_reviewed' => fn ($reviews) => $reviews->whereBelongsTo($auth),
             ])])
             ->orderBy('created_at', 'desc')
@@ -92,7 +91,7 @@ class OrderController extends Controller
             return $order;
         });
 
-        return new OrderResource($order->loadMissing(['customer', 'logistic', 'items.productVariant.product']));
+        return new OrderResource($order->loadMissing(['customer', 'logistic', 'payment', 'items.productVariant.product']));
     }
 
     /**

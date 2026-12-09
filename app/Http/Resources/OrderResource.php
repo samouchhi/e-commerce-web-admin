@@ -24,6 +24,7 @@ class OrderResource extends JsonResource
             'subtotal_amount' => $this->subtotal_amount,
             'shipping_cost' => $this->shipping_cost,
             'payment_status' => $this->payment_status,
+            'payment_expires_at' => $this->payment?->qr_expiration_at?->toIso8601String(),
             'shipping_status' => $this->shipping_status,
             'items' => $this->items->map(function ($item) {
                 return [
